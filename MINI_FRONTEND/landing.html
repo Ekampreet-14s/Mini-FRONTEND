@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisan AI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#1e6b46;--green-light:#40a070;--green-faint:#edf7f2;
+  --ink:#111827;--muted:#6b7280;
+  --radius:16px;--radius-sm:10px;
+  --shadow:0 8px 32px rgba(0,0,0,.1);
+}
+body{font-family:'DM Sans','Segoe UI',sans-serif;background:linear-gradient(135deg,#1e6b46 0%,#2d4a8a 100%);min-height:100vh;overflow-x:hidden}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=Fraunces:wght@300;500;600&display=swap');
+
+.container{max-width:1160px;margin:0 auto;padding:20px 24px}
+
+.slide{
+  background:rgba(255,255,255,.96);border-radius:var(--radius);
+  padding:44px;margin:28px 0;
+  box-shadow:0 20px 60px rgba(0,0,0,.12);
+  opacity:0;transform:translateY(24px);
+  animation:up .75s ease-out forwards;
+  border:1px solid rgba(255,255,255,.8);
+}
+@keyframes up{to{opacity:1;transform:translateY(0)}}
+
+.title{
+  font-family:'Fraunces','Georgia',serif;
+  font-size:2.4em;color:var(--ink);margin-bottom:22px;
+  text-align:center;padding-bottom:16px;position:relative;
+  font-weight:500;letter-spacing:-.02em;
+}
+.title::after{
+  content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:60px;height:3px;background:linear-gradient(90deg,var(--green),var(--green-light));
+  border-radius:2px;
+}
+
+.hero{text-align:center;background:linear-gradient(135deg,#0f3324,#1e6b46,#2d8058);color:#fff;border:none}
+.hero .title,.hero p{color:#fff}
+.hero .title{font-size:3.2em;text-shadow:0 2px 8px rgba(0,0,0,.2)}
+.hero .title::after{background:rgba(255,255,255,.4)}
+.tagline{font-size:1.25em;margin-bottom:28px;font-weight:300;opacity:.9;line-height:1.6}
+
+.grid{display:grid;gap:20px;margin-top:26px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+
+.card{
+  padding:24px;border-radius:var(--radius-sm);text-align:center;color:#fff;
+  transition:all .25s cubic-bezier(.4,0,.2,1);border:1px solid rgba(255,255,255,.15);
+}
+.card h3{font-size:1.15em;margin-bottom:12px;font-weight:600;letter-spacing:-.01em}
+.card p{font-size:0.93em;line-height:1.6;opacity:.9}
+.card:hover{transform:translateY(-8px);box-shadow:0 20px 40px rgba(0,0,0,.2)}
+
+.red{background:linear-gradient(135deg,#b53326,#dc4f40)}
+.purple{background:linear-gradient(135deg,#5b21b6,#7c3aed)}
+.green{background:linear-gradient(135deg,#1e6b46,#40a070)}
+.peach{background:linear-gradient(135deg,#fff8f0,#fff);color:#333;border:1px solid #ead5c0}
+.peach h3{color:var(--ink)}
+.peach p{color:var(--muted);opacity:1}
+
+.stat-card{
+  background:linear-gradient(135deg,#f0f9ff,#e8f5e9);
+  padding:26px;border-radius:var(--radius-sm);text-align:center;
+  color:var(--ink);transition:transform .25s;border:1px solid #c2e0d1;
+}
+.stat-card:hover{transform:scale(1.04)}
+.stat-num{font-family:'Fraunces','Georgia',serif;font-size:2.6em;font-weight:500;color:var(--green);margin-bottom:8px}
+
+.highlight{
+  background:linear-gradient(135deg,var(--green-faint),#f0f9f5);
+  border:1px solid #c2e0d1;
+  border-left:4px solid var(--green-light);
+  padding:18px 22px;border-radius:var(--radius-sm);margin:22px 0;
+  color:var(--ink);line-height:1.6;
+}
+.inno{
+  background:linear-gradient(135deg,#0f3324,#1e6b46);color:#fff;
+  padding:28px;border-radius:var(--radius-sm);margin:20px 0;text-align:center;
+  box-shadow:0 4px 20px rgba(30,107,70,.2);
+}
+.txt{font-size:1.05em;line-height:1.7;color:#4b5563;margin-bottom:14px}
+
+/* Navbar */
+.navbar{
+  position:sticky;top:0;width:100%;padding:14px 36px;
+  display:flex;justify-content:space-between;align-items:center;
+  background:rgba(10,40,25,.75);backdrop-filter:blur(12px);
+  z-index:1000;border-bottom:1px solid rgba(255,255,255,.08);
+}
+.logo{font-family:'Fraunces','Georgia',serif;font-size:1.35rem;font-weight:500;color:#fff;letter-spacing:-.02em}
+.nav-btn{padding:8px 20px;border-radius:24px;border:none;cursor:pointer;font-weight:500;transition:all .25s;font-size:14px}
+.login-btn{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5)}
+.login-btn:hover{background:rgba(255,255,255,.1);border-color:#fff;transform:translateY(-1px)}
+
+/* Auth modal */
+.auth-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(8px);justify-content:center;align-items:center;z-index:2000}
+.auth-box{
+  background:linear-gradient(135deg,#0f3324,#1e6b46);
+  padding:36px 30px;border-radius:var(--radius);width:340px;text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.3);animation:fas .3s ease;
+  border:1px solid rgba(255,255,255,.15);
+}
+@keyframes fas{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.auth-box h2{margin-bottom:22px;color:#fff;font-family:'Fraunces','Georgia',serif;font-weight:300;font-size:1.5em}
+.auth-box input{
+  width:100%;padding:12px 16px;margin:8px 0;border-radius:var(--radius-sm);
+  border:1px solid rgba(255,255,255,.2);outline:none;font-size:14px;
+  background:rgba(255,255,255,.1);color:#fff;transition:.25s;
+}
+.auth-box input::placeholder{color:rgba(255,255,255,.5)}
+.auth-box input:focus{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.15)}
+.auth-btn{
+  width:100%;padding:13px;background:linear-gradient(135deg,#fff,#f0f9f5);
+  color:var(--green);border:none;border-radius:var(--radius-sm);
+  font-weight:700;cursor:pointer;margin-top:14px;transition:.25s;font-size:14px;
+}
+.auth-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.switch-text{margin-top:16px;color:rgba(255,255,255,.7);cursor:pointer;font-size:13px;transition:.25s}
+.switch-text:hover{color:#fff;text-decoration:underline}
+.close-btn{margin-top:10px;background:transparent;border:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:13px;transition:.2s}
+.close-btn:hover{color:#fff}
+
+@media(max-width:768px){.slide{padding:24px}.title{font-size:1.8em}.hero .title{font-size:2.2em}.navbar{padding:12px 20px}}
+</style>
+</head>
+<body>
+<div class="navbar">
+  <div class="logo">🌾 Kisan AI</div>
+  <button class="nav-btn login-btn" onclick="openModal()">Login</button>
+</div>
+<div class="container">
+  <div class="slide hero">
+    <h1 class="title">Kisan AI</h1>
+    <p class="tagline">AI-Powered Agricultural Mentorship Platform for Farmers</p>
+    <p class="txt" style="color:rgba(255,255,255,.8)">Bridging the gap between traditional farming and modern agricultural science through technology and community-driven learning</p>
+  </div>
+
+  <div class="slide">
+    <h2 class="title">The Problem</h2>
+    <p class="txt">Agricultural sector faces a critical knowledge gap that directly impacts food security and rural prosperity.</p>
+    <div class="grid g3">
+      <div class="card red"><h3>Low Productivity</h3><p>Traditional methods yield 30-40% less than scientific approaches. Farmers struggle with crop diseases, pest management, and soil health.</p></div>
+      <div class="card red"><h3>Climate Impact</h3><p>Changing weather patterns make traditional knowledge unreliable. Farmers need real-time, localized guidance for adaptation.</p></div>
+      <div class="card red"><h3>Market Disconnect</h3><p>Farmers lack access to fair pricing and market information, leading to exploitation by middlemen and poor income.</p></div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h2 class="title">Target Users</h2>
+    <div class="grid g3">
+      <div class="card purple"><h3>Primary Users</h3><p><strong>Young Farmers (18-35 years)</strong><br>Tech-savvy farmers with smartphone access seeking modern agricultural knowledge and community support.</p></div>
+      <div class="card purple"><h3>Secondary Users</h3><p><strong>Extension Workers & Cooperatives</strong><br>Agricultural professionals who can leverage the platform for wider outreach and impact.</p></div>
+      <div class="card purple"><h3>Tertiary Users</h3><p><strong>Students & Researchers</strong><br>Agricultural students and researchers contributing to and benefiting from the knowledge ecosystem.</p></div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h2 class="title">Why This Matters</h2>
+    <div class="grid g4">
+      <div class="stat-card"><div class="stat-num">55%</div><p>of population depends on agriculture for livelihood</p></div>
+      <div class="stat-card"><div class="stat-num">25%</div><p>GDP contribution from agriculture (should be higher)</p></div>
+      <div class="stat-card"><div class="stat-num">40%</div><p>potential yield increase with modern practices</p></div>
+      <div class="stat-card"><div class="stat-num">93M+</div><p>farming households in India</p></div>
+    </div>
+    <div class="highlight"><p><strong>Critical Impact:</strong> Poor agricultural productivity directly affects food security, rural poverty, and India's economic development. With climate change disrupting traditional patterns, farmers need immediate access to scientific, localized guidance.</p></div>
+  </div>
+
+  <div class="slide">
+    <h2 class="title">Kisan AI Solution</h2>
+    <div class="grid g3">
+      <div class="card green"><h3>AI Crop Analysis</h3><p>Comprehensive crop monitoring and decision-support analyzing real-time farm data for actionable insights.</p></div>
+      <div class="card green"><h3>Smart Weather Integration</h3><p>Real-time weather-based farming advice tailored to specific crops and locations.</p></div>
+      <div class="card green"><h3>Peer Learning Network</h3><p>Connect farmers across regions for knowledge sharing, mentorship, and collaborative problem-solving.</p></div>
+      <div class="card green"><h3>Market Intelligence</h3><p>Real-time crop prices, demand forecasts, and direct buyer connections for better income.</p></div>
+      <div class="card green"><h3>Irrigation Manager</h3><p>Helps farmers easily record and track irrigation water supply using a simple, inclusive interface.</p></div>
+      <div class="card green"><h3>Offline Capability</h3><p>Core features work without internet, syncing when connection is available.</p></div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h2 class="title">Unique Innovation (Future)</h2>
+    <div class="inno"><h3 style="margin-bottom:10px;font-size:1.2em">"Digital Saathi" Virtual Farming</h3><p>Revolutionary virtual farming simulations where users practice new techniques risk-free before real implementation. Combined with AR overlays for field management guidance.</p></div>
+    <div class="grid g3">
+      <div class="card green"><h3>Risk-Free Learning</h3><p>Test new crop varieties, fertilizer schedules, and techniques in a virtual environment before real implementation.</p></div>
+      <div class="card green"><h3>AR Field Assistant</h3><p>Point phone at crops to get overlay information about health, growth stages, and recommended actions.</p></div>
+      <div class="card green"><h3>AI Learning Engine</h3><p>Adapts to individual farmer's land conditions, crop preferences, and learning pace for personalized guidance.</p></div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h2 class="title">Perfect for Farmers</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div class="card peach"><h3>Local Language Support</h3><p>Complete UI in local script, voice commands, local dialects, and audio guidance for non-literate farmers.</p></div>
+      <div class="card peach"><h3>Connectivity-Aware</h3><p>Designed for intermittent internet. Core features work offline with smart syncing capabilities.</p></div>
+      <div class="card peach"><h3>Community-Driven</h3><p>Leverages India's strong social fabric and cooperative culture for knowledge sharing.</p></div>
+      <div class="card peach"><h3>Cost-Effective</h3><p>Uses existing smartphone infrastructure. Freemium model with premium features for advanced users.</p></div>
+      <div class="card peach"><h3>Geographically Diverse</h3><p>Covers all agro-climatic zones from plains to mountain valleys with location-specific guidance.</p></div>
+      <div class="card peach"><h3>Government Aligned</h3><p>Supports India's Digital India Framework and agricultural modernization initiatives.</p></div>
+      <div class="card peach"><h3>AI-Powered Insights</h3><p>Smart recommendations for crop selection, pest control, and yield optimization based on real-time data.</p></div>
+      <div class="card peach"><h3>Weather Intelligence</h3><p>Accurate, location-based weather forecasts and alerts to help farmers plan irrigation, sowing, and harvesting.</p></div>
+    </div>
+    <div class="highlight"><p><strong>Key Technical Features:</strong> Offline-first architecture, lightweight AI models, SMS fallback system, and integration with existing agricultural databases.</p></div>
+  </div>
+
+  <div class="slide">
+    <h2 class="title">Reaching Rural & Urban Farmers</h2>
+    <div class="grid g3">
+      <div class="card green"><h3>Rural Outreach</h3><p>Partner with agricultural cooperatives, village development committees, and local leaders via SMS and radio in local languages.</p></div>
+      <div class="card green"><h3>Urban/Peri-Urban Farmers</h3><p>Social media campaigns, urban farming groups, and partnerships with agricultural supply stores and nurseries.</p></div>
+      <div class="card green"><h3>Community Champions</h3><p>Train progressive farmers as local ambassadors who demonstrate the platform's benefits to their communities.</p></div>
+      <div class="card green"><h3>Government Partnership</h3><p>Collaborate with Ministry of Agriculture, DADO offices, and extension services for official endorsement and distribution.</p></div>
+      <div class="card green"><h3>Digital Literacy Programs</h3><p>Conduct smartphone training sessions in rural areas, partnering with telecom companies for device accessibility.</p></div>
+      <div class="card green"><h3>Field Demonstrations</h3><p>Organize "Krishi Mela" events showcasing AI diagnosis, connecting farmers with technology through hands-on experience.</p></div>
+    </div>
+    <div class="highlight"><p><strong>Outreach Strategy:</strong> 40% rural (cooperative networks), 35% peri-urban (supply chains), 25% urban (digital channels). Focus on high-smartphone penetration areas first, then expand to feature phone compatible versions.</p></div>
+  </div>
+</div>
+<div id="authModal" class="auth-modal">
+  <div class="auth-box">
+    <h2 id="formTitle">Welcome Back</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button class="auth-btn" onclick="handleAuth()">Submit</button>
+    <p class="switch-text" onclick="toggleForm()">Switch to Signup</p>
+    <button class="close-btn" onclick="closeModal()">✕ Close</button>
+  </div>
+</div>
+<script>
+let isSignup=false;
+const $=id=>document.getElementById(id);
+function openModal(){$('authModal').style.display='flex'}
+function closeModal(){$('authModal').style.display='none'}
+function toggleForm(){isSignup=!isSignup;$('formTitle').innerText=isSignup?'Create Account':'Welcome Back'}
+function handleAuth(){
+  const u=$('username').value,p=$('password').value;
+  if(!u||!p){alert('Please fill all fields');return}
+  if(isSignup){localStorage.setItem('user',JSON.stringify({u,p}));alert('Signup successful! Now login.');toggleForm()}
+  else{const s=JSON.parse(localStorage.getItem('user')||'null');s&&s.u===u&&s.p===p?window.location.href='dashboard.html':alert('Invalid credentials')}
+}
+$('authModal').addEventListener('click',e=>{if(e.target===$('authModal'))closeModal()})
+const obs=new IntersectionObserver(e=>e.forEach(e=>e.isIntersecting&&Object.assign(e.target.style,{opacity:'1',transform:'translateY(0)'})));
+document.querySelectorAll('.slide').forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>

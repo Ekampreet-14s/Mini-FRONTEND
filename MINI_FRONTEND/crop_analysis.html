@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisan AI — Crop Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,500;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.zone-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.zc{
+  border:1px solid var(--border);border-radius:var(--radius);padding:14px;
+  background:var(--surface);box-shadow:var(--shadow-sm);transition:var(--transition);
+}
+.zc:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.zc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.zc-name{font-size:12px;font-weight:600;letter-spacing:-.01em}
+.zc-crop{font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:10px}
+.zc-health{font-size:10px;padding:3px 8px;border-radius:6px;font-family:var(--mono);font-weight:600}
+.zc-health.ok{background:var(--green-faint);color:var(--green);border:1px solid #c2e0d1}
+.zc-health.wa{background:var(--amber-faint);color:var(--amber);border:1px solid #edd98a}
+.zc-health.cr{background:var(--red-faint);color:var(--red);border:1px solid #f5c6c2}
+.zb{display:flex;align-items:center;gap:6px;font-size:10.5px;margin-bottom:6px}
+.zb-name{width:60px;color:var(--muted);flex-shrink:0;font-size:10px;font-weight:500}
+.zb-track{flex:1;height:4px;background:#eee;border-radius:3px}
+.zb-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.zb-pct{width:26px;text-align:right;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.soil-form{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.analyze-btn{
+  background:linear-gradient(135deg,#5b21b6,#7c3aed);color:#fff;border:none;
+  padding:10px 22px;border-radius:var(--radius-sm);font-family:var(--sans);font-size:12.5px;
+  font-weight:600;cursor:pointer;transition:var(--transition);letter-spacing:.02em;
+  box-shadow:0 2px 8px rgba(91,33,182,.2);
+}
+.analyze-btn:hover{box-shadow:0 4px 14px rgba(91,33,182,.3);transform:translateY(-1px)}
+.advisory{display:none;margin-top:16px;border:1px solid #c2e0d1;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm)}
+.adv-header{background:linear-gradient(135deg,#edf7f2,#f4fbf7);padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c2e0d1}
+.adv-crop{font-size:14px;font-weight:600;color:var(--green);letter-spacing:-.01em}
+.adv-body{padding:16px 18px}
+.adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.adv-item{background:var(--bg);border-radius:var(--radius-sm);padding:12px;border:1px solid var(--border)}
+.adv-label{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;font-weight:600}
+.adv-val{font-size:13px;font-weight:500;color:var(--ink);line-height:1.4}
+.adv-sub{font-size:11px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+.hbar{margin-bottom:12px}
+.hbar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:500}
+.hbar-track{height:6px;background:#eee;border-radius:4px}
+.hbar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+</style>
+</head>
+<body>
+<div class="layout">
+<div id="sb"></div>
+<main class="main">
+  <div class="topbar">
+    <div><div class="page-title">Crop Analysis</div><div class="page-sub" id="dt"></div></div>
+    <div class="topbar-right"><div class="sys-pill"><div class="dot"></div> Analysis Ready</div><div class="avatar">RS</div></div>
+  </div>
+  <div class="content">
+
+    <div class="sec-label">Zone Health Overview</div>
+    <div class="zone-cards" id="zoneCards"></div>
+
+    <div class="card" style="margin-bottom:24px">
+      <div class="card-h"><span class="card-t">Soil & Fertilizer Advisory</span><span class="tag p">AI Powered</span></div>
+      <div class="soil-form">
+        <div class="field"><label>Select Plot / Zone</label>
+          <select id="plotSel">
+            <option>Zone A — Wheat</option><option>Zone B — Sugarcane</option>
+            <option>Zone C — Nursery</option><option>Zone D — Cotton</option>
+            <option>Zone E — Mustard</option><option>Zone F — Pulses</option>
+          </select>
+        </div>
+        <div class="field"><label>Soil pH</label><input type="number" id="soilPh" placeholder="e.g. 6.8" min="4" max="9" step="0.1"></div>
+        <div class="field"><label>Moisture (%)</label><input type="number" id="soilMoist" placeholder="e.g. 55"></div>
+        <div class="field"><label>Nitrogen (kg/acre)</label><input type="number" id="soilN" placeholder="e.g. 40"></div>
+        <div class="field"><label>Phosphorus (kg/acre)</label><input type="number" id="soilP" placeholder="e.g. 20"></div>
+        <div class="field"><label>Potassium (kg/acre)</label><input type="number" id="soilK" placeholder="e.g. 30"></div>
+      </div>
+      <button class="analyze-btn" onclick="analyze()"> Generate Advisory</button>
+      <div class="advisory" id="advisoryResult">
+        <div class="adv-header">
+          <span class="adv-crop" id="advCrop"></span>
+          <span class="tag g" id="advStatus"></span>
+        </div>
+        <div class="adv-body">
+          <div class="adv-grid" id="advGrid"></div>
+          <div id="healthBars"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<script src="sidebar.js"></script>
+<script>
+document.getElementById('sb').outerHTML = buildSidebar('crop_analysis.html');
+function tick(){document.getElementById('dt').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' — '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}
+tick();setInterval(tick,1000);
+
+const zones=[
+  {name:'Zone A — Wheat',    crop:'8.2 Acres · Est. 4.2 T yield', s:'ok', label:'Healthy',    m:72,n:65,h:78},
+  {name:'Zone B — Sugarcane',crop:'5.5 Acres · Est. 8.0 T yield', s:'wa', label:'Pest Alert', m:55,n:48,h:55},
+  {name:'Zone C — Nursery',  crop:'2.0 Acres · Seedling stage',   s:'ok', label:'Healthy',    m:80,n:70,h:82},
+  {name:'Zone D — Cotton',   crop:'4.1 Acres · Est. 3.1 T yield', s:'cr', label:'Stressed',   m:42,n:38,h:42},
+  {name:'Zone E — Mustard',  crop:'3.3 Acres · Est. 2.8 T yield', s:'ok', label:'Ready',      m:68,n:88,h:91},
+  {name:'Zone F — Pulses',   crop:'1.8 Acres · Est. 1.1 T yield', s:'wa', label:'Low N',      m:63,n:32,h:63},
+];
+const nc={ok:'#40a070',wa:'#f59e0b',cr:'#f87171'};
+const bar=(l,v,c)=>`<div class="zb"><span class="zb-name">${l}</span><div class="zb-track"><div class="zb-fill" style="width:${v}%;background:${c}"></div></div><span class="zb-pct">${v}%</span></div>`;
+document.getElementById('zoneCards').innerHTML=zones.map(z=>`
+  <div class="zc">
+    <div class="zc-head"><span class="zc-name">${z.name}</span><span class="zc-health ${z.s}">${z.label}</span></div>
+    <div class="zc-crop">${z.crop}</div>
+    ${bar('Moisture',z.m,'#60a5fa')}${bar('Nitrogen',z.n,nc[z.s])}${bar('Health',z.h,nc[z.s])}
+  </div>`).join('');
+
+const fertMap={wheat:'Urea 40kg/acre + DAP 25kg/acre',rice:'DAP 30kg/acre + MOP 20kg/acre',sugarcane:'NPK 19-19-19 at 35kg/acre',cotton:'NPK 14-35-14 at 30kg/acre',mustard:'SSP 30kg/acre + Urea 25kg/acre',pulses:'SSP 20kg/acre + Rhizobium inoculant',nursery:'Balanced NPK + foliar spray'};
+const pestMap={wheat:'Aphids → Imidacloprid 0.5ml/L',rice:'Planthoppers → Buprofezin 1ml/L',sugarcane:'White Fly → Imidacloprid · Stem Borer → Chlorpyrifos',cotton:'Bollworm → Spinosad · Whitefly → Thiamethoxam',mustard:'Aphids → Oxydemeton · Alternaria → Iprodione',pulses:'Pod Borer → Profenofos · Powdery Mildew → Sulfur dust',nursery:'Damping Off → Thiram · Cutworms → Chlorpyrifos'};
+
+function analyze(){
+  const plot=document.getElementById('plotSel').value;
+  const ph=parseFloat(document.getElementById('soilPh').value)||6.8;
+  const moist=parseFloat(document.getElementById('soilMoist').value)||60;
+  const N=parseFloat(document.getElementById('soilN').value)||40;
+  const P=parseFloat(document.getElementById('soilP').value)||20;
+  const K=parseFloat(document.getElementById('soilK').value)||30;
+  const key=plot.split('—')[1].trim().toLowerCase().split(' ')[0];
+  const ok=N>35&&P>15&&K>25&&moist>40&&moist<80;
+
+  document.getElementById('advCrop').textContent=plot;
+  document.getElementById('advStatus').textContent=ok?' Healthy':'Needs Attention';
+  document.getElementById('advStatus').className='tag '+(ok?'g':'a');
+
+  document.getElementById('advGrid').innerHTML=`
+    <div class="adv-item"><div class="adv-label">Recommended Fertilizer</div><div class="adv-val">${fertMap[key]||fertMap.wheat}</div></div>
+    <div class="adv-item"><div class="adv-label">Pest Advisory</div><div class="adv-val">${pestMap[key]||pestMap.wheat}</div></div>
+    <div class="adv-item"><div class="adv-label">Soil pH</div><div class="adv-val">${ph<5.5?'Acidic — Add lime':ph>7.5?'Alkaline — Add sulfur':'Optimal'}</div><div class="adv-sub">Measured: ${ph}</div></div>
+    <div class="adv-item"><div class="adv-label">Moisture</div><div class="adv-val">${moist<40?'Low — Irrigate':moist>80?'High — Reduce irrigation':'Good'}</div><div class="adv-sub">Current: ${moist}%</div></div>`;
+
+  document.getElementById('healthBars').innerHTML=[['Nitrogen',Math.min(100,N*2),'#40a070'],['Phosphorus',Math.min(100,P*3.5),'#a78bfa'],['Potassium',Math.min(100,K*2.5),'#f59e0b'],['Moisture',Math.min(100,moist),'#60a5fa']].map(([l,p,c])=>`
+    <div class="hbar"><div class="hbar-label"><span>${l}</span><span>${Math.round(p)}%</span></div><div class="hbar-track"><div class="hbar-fill" style="width:${p}%;background:${c}"></div></div></div>`).join('');
+
+  const r=document.getElementById('advisoryResult');
+  r.style.display='block';
+  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+</script>
+</body>
+</html>

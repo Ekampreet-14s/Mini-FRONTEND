@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisan AI — Irrigation</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,500;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.zone-list{display:flex;flex-direction:column;gap:10px}
+.zone{
+  border:1px solid var(--border);border-radius:var(--radius);padding:16px;
+  transition:var(--transition);background:var(--surface);
+}
+.zone:hover{box-shadow:var(--shadow-sm);border-color:#c5d4cc}
+.zone-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.zone-ico{font-size:20px}
+.zone-info{flex:1}
+.zone-name{font-size:13px;font-weight:600;letter-spacing:-.01em}
+.zone-meta{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:1px}
+.zone-status{font-size:10px;padding:3px 9px;border-radius:6px;font-family:var(--mono);font-weight:600}
+.zone-status.on{background:var(--green-faint);color:var(--green);border:1px solid #c2e0d1}
+.zone-status.off{background:#f5f5f5;color:var(--muted);border:1px solid #e5e5e5}
+.zone-status.paused{background:var(--amber-faint);color:var(--amber);border:1px solid #edd98a}
+.toggle{
+  width:36px;height:18px;background:#d1d5db;border-radius:12px;
+  position:relative;border:none;cursor:pointer;flex-shrink:0;transition:var(--transition);
+}
+.toggle.on{background:linear-gradient(90deg,#1e6b46,#40a070)}
+.toggle::after{
+  content:'';position:absolute;width:14px;height:14px;background:#fff;
+  border-radius:50%;top:2px;left:2px;transition:.25s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 1px 3px rgba(0,0,0,.2);
+}
+.toggle.on::after{transform:translateX(18px)}
+.zone-bars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.zb{background:var(--bg);border-radius:var(--radius-sm);padding:9px 11px;border:1px solid var(--border)}
+.zb-label{font-size:9.5px;color:var(--muted);margin-bottom:5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.zb-bar{height:4px;background:#e5e7eb;border-radius:3px;margin-bottom:4px}
+.zb-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--green-light));transition:width .4s ease}
+.zb-val{font-size:10.5px;font-family:var(--mono);font-weight:500;color:var(--ink)}
+.motor-panel{
+  display:flex;align-items:center;gap:18px;padding:18px;
+  background:linear-gradient(135deg,#f4f9f6,var(--bg));
+  border-radius:var(--radius);border:1px solid var(--border);
+}
+.motor-icon{font-size:38px}
+.motor-info{flex:1}
+.motor-status{font-size:14px;font-weight:600;margin-bottom:2px;letter-spacing:-.01em}
+.motor-time{font-family:var(--mono);font-size:24px;color:var(--green);margin-bottom:4px;font-weight:500}
+.motor-meta{font-size:11px;color:var(--muted)}
+.motor-btns{display:flex;gap:8px;flex-direction:column}
+.mbtn{
+  padding:9px 20px;border-radius:var(--radius-sm);border:none;cursor:pointer;
+  font-family:var(--sans);font-size:12px;font-weight:600;transition:var(--transition);
+  letter-spacing:.02em;
+}
+.mbtn.start{background:linear-gradient(135deg,var(--green),var(--green-light));color:#fff;box-shadow:0 2px 8px rgba(30,107,70,.2)}
+.mbtn.start:hover{box-shadow:0 4px 14px rgba(30,107,70,.3);transform:translateY(-1px)}
+.mbtn.stop{background:var(--red-faint);color:var(--red);border:1px solid #f5c6c2}
+.mbtn.stop:hover{background:#f5c6c2;transform:translateY(-1px)}
+.calc-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.calc-btn{
+  background:linear-gradient(135deg,var(--green),var(--green-light));color:#fff;border:none;
+  padding:10px 20px;border-radius:var(--radius-sm);font-family:var(--sans);font-size:12.5px;
+  font-weight:600;cursor:pointer;transition:var(--transition);letter-spacing:.02em;
+  box-shadow:0 2px 8px rgba(30,107,70,.2);
+}
+.calc-btn:hover{box-shadow:0 4px 14px rgba(30,107,70,.3);transform:translateY(-1px)}
+.calc-result{
+  background:linear-gradient(135deg,#edf7f2,#f4fbf7);
+  border:1px solid #b8dece;border-radius:var(--radius);padding:16px;margin-top:14px;display:none;
+}
+.cr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cr-item{text-align:center}
+.cr-label{font-size:10px;color:var(--muted);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.cr-val{font-family:var(--serif);font-size:22px;font-weight:300;color:var(--green)}
+.cr-unit{font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+</style>
+</head>
+<body>
+<div class="layout">
+<div id="sb"></div>
+<main class="main">
+  <div class="topbar">
+    <div><div class="page-title">Irrigation & Motor Control</div><div class="page-sub" id="dt"></div></div>
+    <div class="topbar-right"><div class="sys-pill"><div class="dot"></div> 2 Zones Active</div><div class="avatar">RS</div></div>
+  </div>
+  <div class="content">
+    <div class="stat-row">
+      <div class="stat"><div class="stat-label">Today's Water Used</div><div class="stat-val g">560 L</div><div class="stat-sub">of 800 L planned</div></div>
+      <div class="stat"><div class="stat-label">Active Zones</div><div class="stat-val g">2 / 3</div><div class="stat-sub">Zone D paused</div></div>
+      <div class="stat"><div class="stat-label">Motor Runtime</div><div class="stat-val a" id="motorTimeStat">00:00:00</div><div class="stat-sub">today</div></div>
+      <div class="stat"><div class="stat-label">Next Schedule</div><div class="stat-val">06:00</div><div class="stat-sub">Zone A — tomorrow</div></div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-h"><span class="card-t">Zone Control</span><span class="tag g">3 Zones</span></div>
+        <div class="zone-list">
+          <div class="zone">
+            <div class="zone-top"><span class="zone-ico"></span><div class="zone-info"><div class="zone-name">Zone A — Wheat</div><div class="zone-meta">06:00 AM · 35 min · 180 L</div></div><span class="zone-status on">ACTIVE</span><button class="toggle on" onclick="toggleZone(this)"></button></div>
+            <div class="zone-bars"><div class="zb"><div class="zb-label">Moisture</div><div class="zb-bar"><div class="zb-fill" style="width:72%"></div></div><div class="zb-val">72%</div></div><div class="zb"><div class="zb-label">Flow Rate</div><div class="zb-bar"><div class="zb-fill" style="width:85%"></div></div><div class="zb-val">5.1 L/min</div></div><div class="zb"><div class="zb-label">Progress</div><div class="zb-bar"><div class="zb-fill" style="width:60%"></div></div><div class="zb-val">21 min</div></div></div>
+          </div>
+          <div class="zone">
+            <div class="zone-top"><span class="zone-ico"></span><div class="zone-info"><div class="zone-name">Zone B — Sugarcane</div><div class="zone-meta">07:30 AM · 50 min · 300 L</div></div><span class="zone-status on">ACTIVE</span><button class="toggle on" onclick="toggleZone(this)"></button></div>
+            <div class="zone-bars"><div class="zb"><div class="zb-label">Moisture</div><div class="zb-bar"><div class="zb-fill" style="width:55%"></div></div><div class="zb-val">55%</div></div><div class="zb"><div class="zb-label">Flow Rate</div><div class="zb-bar"><div class="zb-fill" style="width:92%"></div></div><div class="zb-val">6.0 L/min</div></div><div class="zb"><div class="zb-label">Progress</div><div class="zb-bar"><div class="zb-fill" style="width:40%"></div></div><div class="zb-val">20 min</div></div></div>
+          </div>
+          <div class="zone">
+            <div class="zone-top"><span class="zone-ico"></span><div class="zone-info"><div class="zone-name">Zone C — Nursery</div><div class="zone-meta">08:00 AM · 20 min · 80 L</div></div><span class="zone-status paused">PAUSED</span><button class="toggle" onclick="toggleZone(this)"></button></div>
+            <div class="zone-bars"><div class="zb"><div class="zb-label">Moisture</div><div class="zb-bar"><div class="zb-fill" style="width:80%"></div></div><div class="zb-val">80%</div></div><div class="zb"><div class="zb-label">Flow Rate</div><div class="zb-bar"><div class="zb-fill" style="width:65%"></div></div><div class="zb-val">4.0 L/min</div></div><div class="zb"><div class="zb-label">Progress</div><div class="zb-bar"><div class="zb-fill" style="width:88%"></div></div><div class="zb-val">18 min</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-h"><span class="card-t">Motor Control</span><span class="tag g" id="motorTag">OFF</span></div>
+          <div class="motor-panel">
+            <div class="motor-icon"></div>
+            <div class="motor-info">
+              <div class="motor-status" id="motorStatus">Motor is OFF</div>
+              <div class="motor-time" id="motorTimer">00:00:00</div>
+              <div class="motor-meta" id="motorMeta">Press Start to begin</div>
+            </div>
+            <div class="motor-btns">
+              <button class="mbtn start" onclick="startMotor()">▶ Start</button>
+              <button class="mbtn stop" onclick="stopMotor()">■ Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1">
+          <div class="card-h"><span class="card-t">Irrigation Calculator</span><span class="tag g">Smart Recommendation</span></div>
+          <div class="calc-form">
+            <div class="field"><label>Crop Type</label>
+              <select id="calcCrop"><option value="wheat">Wheat</option><option value="rice">Rice</option><option value="sugarcane">Sugarcane</option><option value="maize">Maize</option><option value="cotton">Cotton</option><option value="tomato">Tomato</option><option value="potato">Potato</option></select>
+            </div>
+            <div class="field"><label>Soil Type</label>
+              <select id="calcSoil"><option value="loamy">Loamy</option><option value="sandy">Sandy</option><option value="clay">Clay</option><option value="silty">Silty</option></select>
+            </div>
+            <div class="field"><label>Current Soil Moisture (%)</label><input type="number" id="calcMoisture" min="0" max="100" placeholder="e.g. 55"></div>
+            <div class="field"><label>Field Area (Acres)</label><input type="number" id="calcArea" min="0.1" step="0.1" placeholder="e.g. 5.0"></div>
+          </div>
+          <button class="calc-btn" onclick="calculate()">Calculate Water Requirement</button>
+          <div class="calc-result" id="calcResult">
+            <div class="cr-grid">
+              <div class="cr-item"><div class="cr-label">Water Required</div><div class="cr-val" id="crWater">—</div><div class="cr-unit">mm</div></div>
+              <div class="cr-item"><div class="cr-label">Motor Runtime</div><div class="cr-val" id="crTime">—</div><div class="cr-unit">minutes</div></div>
+              <div class="cr-item"><div class="cr-label">Total Volume</div><div class="cr-val" id="crVol">—</div><div class="cr-unit">litres</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<script src="sidebar.js"></script>
+<script>
+document.getElementById('sb').outerHTML=buildSidebar('irrigation.html');
+
+function toggleZone(btn){
+  btn.classList.toggle('on');
+  const statusEl=btn.closest('.zone').querySelector('.zone-status');
+  statusEl.textContent=btn.classList.contains('on')?'ACTIVE':'OFF';
+  statusEl.className='zone-status '+(btn.classList.contains('on')?'on':'off');
+}
+
+let motorSecs=0,motorRunning=false,motorInterval=null;
+function startMotor(){
+  if(motorRunning)return;
+  motorRunning=true;
+  document.getElementById('motorStatus').textContent='Motor running...';
+  document.getElementById('motorTag').textContent='ON';
+  document.getElementById('motorMeta').textContent='Running — all active zones supplied';
+  motorInterval=setInterval(()=>{
+    motorSecs++;
+    const h=Math.floor(motorSecs/3600),m=Math.floor((motorSecs%3600)/60),s=motorSecs%60;
+    const t=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+    document.getElementById('motorTimer').textContent=t;
+    document.getElementById('motorTimeStat').textContent=t;
+  },1000);
+}
+function stopMotor(){
+  motorRunning=false;clearInterval(motorInterval);
+  document.getElementById('motorStatus').textContent='Motor stopped';
+  document.getElementById('motorTag').textContent='OFF';
+  document.getElementById('motorMeta').textContent='Total: '+document.getElementById('motorTimer').textContent;
+}
+
+const baseWater={loamy:30,sandy:42,clay:25,silty:35};
+const cropExtra={wheat:20,rice:28,sugarcane:35,maize:25,cotton:22,tomato:18,potato:20};
+function calculate(){
+  const crop=document.getElementById('calcCrop').value,soil=document.getElementById('calcSoil').value;
+  const moist=parseFloat(document.getElementById('calcMoisture').value)||0;
+  const area=parseFloat(document.getElementById('calcArea').value)||1;
+  const rain=+(Math.random()*8).toFixed(1);
+  const water=+Math.max(0,(baseWater[soil]+cropExtra[crop])*(1-moist/100)-rain).toFixed(1);
+  document.getElementById('crWater').textContent=water;
+  document.getElementById('crTime').textContent=+(water*0.9).toFixed(0);
+  document.getElementById('crVol').textContent=Math.round(water*area*100).toLocaleString();
+  document.getElementById('calcResult').style.display='block';
+}
+</script>
+</body>
+</html>

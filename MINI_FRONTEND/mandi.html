@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisan AI — Mandi Prices</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,500;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.chart-h{height:180px}
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px;margin-top: 4px;}
+.pc{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:12px;transition:var(--transition);
+  cursor:pointer;box-shadow:var(--shadow-sm);
+}
+.pc:hover{border-color:var(--green-light);background:var(--green-faint);transform:translateY(-1px);box-shadow:var(--shadow-hover)}
+.pc.selected{border-color:var(--green);background:var(--green-faint);box-shadow:0 0 0 2px rgba(64,160,112,.12)}
+.pc-ico{font-size:18px;margin-bottom:5px}
+.pc-name{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;font-family:var(--mono);font-weight:600}
+.pc-price{font-family:var(--serif);font-size:18px;font-weight:400;line-height:1;color:var(--ink)}
+.pc-unit{font-size:9px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.pc-change{display:flex;align-items:center;gap:3px;font-size:10px;font-family:var(--mono);margin-top:4px;font-weight:500}
+.pc-change.up{color:var(--green)}
+.pc-change.dn{color:var(--red)}
+.pc-msp{font-size:9px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.mkt-table{width:100%;border-collapse:collapse}
+.mkt-table th{
+  font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
+  padding:8px 10px;border-bottom:2px solid var(--border);text-align:left;font-weight:700;
+}
+.mkt-table td{padding:8px 10px;border-bottom:1px solid #f0f4f1;font-size:12px;transition:background .15s}
+.mkt-table tr:last-child td{border-bottom:none}
+.mkt-table tr:hover td{background:var(--green-faint)}
+.price-mono{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.ch-up{color:var(--green);font-family:var(--mono);font-size:10.5px;font-weight:500}
+.ch-dn{color:var(--red);font-family:var(--mono);font-size:10.5px;font-weight:500}
+.msp-pill{background:var(--green-faint);color:var(--green);font-size:9px;padding:2px 6px;border-radius:5px;font-family:var(--mono);font-weight:500;border:1px solid #c2e0d1}
+.filter-select{
+  padding:5px 9px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-family:var(--sans);font-size:11px;outline:none;background:var(--surface);
+  transition:var(--transition);cursor:pointer;
+}
+.filter-select:focus{border-color:var(--green-light);box-shadow:0 0 0 2px rgba(64,160,112,.1)}
+.topbar{margin-bottom:6px;padding-bottom:4px}
+.content{margin-top:0;padding-top:4px}
+</style>
+</head>
+<body>
+<div class="layout">
+<div id="sb"></div>
+<main class="main">
+  <div class="topbar">
+    <div><div class="page-title">Mandi Price Dashboard</div><div class="page-sub" id="dt"></div></div>
+    <div class="topbar-right"><div class="sys-pill"><div class="dot"></div> Live Rates</div><div class="avatar">RS</div></div>
+  </div>
+  <div class="content">
+    <div class="stat-row">
+      <div class="stat"><div class="stat-label">Best Performing</div><div class="stat-val g">Wheat</div><div class="stat-sub">▲ +1.56% today</div></div>
+      <div class="stat"><div class="stat-label">Biggest Drop</div><div class="stat-val r">Cotton</div><div class="stat-sub">▼ −2.26% today</div></div>
+      <div class="stat"><div class="stat-label">Avg Market Price</div><div class="stat-val">₹3,111</div><div class="stat-sub">across 6 crops</div></div>
+      <div class="stat"><div class="stat-label">Last Updated</div><div class="stat-val a" id="lastUpdated">—</div><div class="stat-sub">Live data</div></div>
+    </div>
+    <div class="price-grid" id="priceGrid"></div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-h"><span class="card-t" id="chartTitle">Wheat — Price Trend</span><span class="tag a">15 Days + Forecast</span></div>
+        <div class="chart-h"><canvas id="priceChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="card-t">Market Summary</span>
+          <select class="filter-select" onchange="renderTable()"><option>Ludhiana</option><option>Amritsar</option><option>Patiala</option><option>Jalandhar</option></select>
+        </div>
+        <table class="mkt-table"><thead><tr><th>Crop</th><th>Modal Price</th><th>Change</th><th>vs MSP</th></tr></thead><tbody id="mktBody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<script src="sidebar.js"></script>
+<script>
+document.getElementById('sb').outerHTML=buildSidebar('mandi.html');
+
+const crops=[
+  {ico:'',name:'Wheat',price:2275,change:35,pct:1.56,msp:2275,color:'#40a070'},
+  {ico:'',name:'Sugarcane',price:315,change:-5,pct:-1.56,msp:305,color:'#60a5fa'},
+  {ico:'',name:'Paddy',price:2183,change:22,pct:1.02,msp:2183,color:'#f59e0b'},
+  {ico:'',name:'Maize',price:1942,change:18,pct:0.93,msp:1870,color:'#a78bfa'},
+  {ico:'',name:'Cotton',price:6500,change:-150,pct:-2.26,msp:6620,color:'#f87171'},
+  {ico:'',name:'Mustard',price:5450,change:80,pct:1.49,msp:5450,color:'#fbbf24'},
+];
+let selectedCrop=0,priceChart=null;
+
+setInterval(()=>{
+  const t=new Date();
+  document.getElementById('dt').textContent=t.toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' — '+t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('lastUpdated').textContent=t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+},1000);
+
+function renderCards(){
+  document.getElementById('priceGrid').innerHTML=crops.map((c,i)=>`
+    <div class="pc${i===selectedCrop?' selected':''}" onclick="selectCrop(${i})">
+      <div class="pc-ico">${c.ico}</div><div class="pc-name">${c.name}</div>
+      <div class="pc-price">₹${c.price.toLocaleString()}</div><div class="pc-unit">per quintal</div>
+      <div class="pc-change ${c.change>=0?'up':'dn'}">${c.change>=0?'▲ +':'▼ '}${c.change} (${c.pct>=0?'+':''}${c.pct}%)</div>
+      <div class="pc-msp">MSP: ₹${c.msp.toLocaleString()}</div>
+    </div>`).join('');
+}
+function selectCrop(i){selectedCrop=i;renderCards();renderChart();}
+
+function genPrices(base,n){
+  const arr=[];let v=base*.9;
+  for(let i=0;i<n;i++){v+=Math.round((Math.random()-.42)*60);arr.push(Math.max(base*.7,v));}
+  return arr;
+}
+function renderChart(){
+  const c=crops[selectedCrop];
+  document.getElementById('chartTitle').textContent=`${c.ico} ${c.name} — Price Trend`;
+  const hist=genPrices(c.price,15);
+  const avg=hist.slice(-5).reduce((a,b)=>a+b,0)/5;
+  const forecast=Array.from({length:10},()=>Math.round(avg+(Math.random()-.45)*40));
+  const dl=(n,off=0)=>Array.from({length:n},(_,i)=>{const d=new Date();d.setDate(d.getDate()+off+i);return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});});
+  const allLabels=[...dl(15,-14),...dl(10,1)];
+  if(priceChart)priceChart.destroy();
+  priceChart=new Chart(document.getElementById('priceChart'),{type:'line',data:{labels:allLabels,datasets:[
+    {label:'Historical (₹/qtl)',data:[...hist,...Array(10).fill(null)],borderColor:c.color,backgroundColor:c.color+'20',fill:true,tension:.4,borderWidth:2,pointRadius:2.5,pointHoverRadius:5},
+    {label:'15-Day Forecast',data:[...Array(14).fill(null),hist[14],...forecast],borderColor:c.color,backgroundColor:'transparent',borderDash:[5,4],tension:.4,borderWidth:2,pointRadius:2.5}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top',labels:{usePointStyle:true,pointStyle:'circle',padding:12}}},scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{maxTicksLimit:10}},y:{grid:{color:'rgba(0,0,0,.04)'}}}}});
+}
+function renderTable(){
+  document.getElementById('mktBody').innerHTML=crops.map(c=>{
+    const vs=c.price-c.msp;
+    return`<tr><td>${c.ico} ${c.name}</td><td class="price-mono">₹${c.price.toLocaleString()}</td><td class="${c.change>=0?'ch-up':'ch-dn'}">${c.change>=0?'▲ +':'▼ '}₹${Math.abs(c.change)}</td><td>${vs>=0?`<span class="msp-pill">+₹${vs}</span>`:`<span class="tag r">−₹${Math.abs(vs)}</span>`}</td></tr>`;
+  }).join('');
+}
+renderCards();renderChart();renderTable();
+</script>
+</body>
+</html>

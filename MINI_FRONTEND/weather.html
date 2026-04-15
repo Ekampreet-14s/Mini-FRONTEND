@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisan AI — Weather</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,500;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.hero{
+  background:linear-gradient(135deg,#0f3324 0%,#1e6b46 50%,#2d8058 100%);
+  border-radius:var(--radius);padding:28px 26px;color:#fff;margin-bottom:18px;
+  position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(30,107,70,.25);
+}
+.hero::before{content:'';position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.04)}
+.hero::after{content:'';position:absolute;right:60px;bottom:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.03)}
+.hero-loc{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin-bottom:8px;font-family:var(--mono)}
+.hero-temp{font-family:var(--serif);font-size:68px;font-weight:300;line-height:1;margin-bottom:4px}
+.hero-cond{font-size:17px;opacity:.85;margin-bottom:22px;font-weight:300}
+.hero-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.hero-stat{background:rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:12px 14px;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(8px)}
+.hs-label{font-size:9.5px;opacity:.6;letter-spacing:.08em;text-transform:uppercase;font-family:var(--mono)}
+.hs-val{font-family:var(--mono);font-size:16px;font-weight:500;margin-top:4px}
+.advisory-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.adv{
+  border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;
+  border-left:3px solid transparent;transition:var(--transition);
+}
+.adv:hover{box-shadow:var(--shadow-sm)}
+.adv.ok{border-left-color:var(--green-light);background:linear-gradient(135deg,#f9fdfb,#fff)}
+.adv.warn{border-left-color:var(--amber);background:linear-gradient(135deg,#fefdf7,#fff)}
+.adv.bad{border-left-color:var(--red);background:linear-gradient(135deg,#fefaf9,#fff)}
+.adv-title{font-size:12px;font-weight:600;margin-bottom:4px;letter-spacing:-.01em}
+.adv-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.fetch-bar{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.fetch-bar input{
+  flex:1;padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-family:var(--sans);font-size:12px;outline:none;
+  background:var(--surface);transition:var(--transition);
+}
+.fetch-bar input:focus{border-color:var(--green-light);box-shadow:0 0 0 3px rgba(64,160,112,.12)}
+.btn{
+  background:var(--green);color:#fff;font-size:11.5px;padding:9px 16px;
+  border-radius:var(--radius-sm);border:none;cursor:pointer;font-weight:500;
+  transition:var(--transition);letter-spacing:.02em;
+}
+.btn:hover{background:var(--green-light);transform:translateY(-1px);box-shadow:0 4px 12px rgba(30,107,70,.25)}
+.btn.outline{background:transparent;color:var(--green);border:1.5px solid var(--green)}
+.btn.outline:hover{background:var(--green-faint);transform:translateY(-1px)}
+.loading{display:none;font-size:11px;color:var(--muted);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="layout">
+<div id="sb"></div>
+<main class="main">
+  <div class="topbar">
+    <div><div class="page-title">Weather Forecast</div><div class="page-sub" id="dt"></div></div>
+    <div class="topbar-right"><div class="sys-pill"><div class="dot"></div> Live Data</div><div class="avatar">RS</div></div>
+  </div>
+  <div class="content">
+    <div class="fetch-bar">
+      <input type="text" id="cityInput" placeholder="Enter city name (e.g. Ludhiana, Amritsar)..." value="Ludhiana">
+      <button class="btn" onclick="fetchByCity()">Get Weather</button>
+      <button class="btn outline" onclick="fetchByGPS()">Use GPS</button>
+      <span class="loading" id="loadingMsg">Fetching...</span>
+    </div>
+    <div class="hero">
+      <div class="hero-loc" id="heroLoc">Ludhiana, Punjab, India</div>
+      <div class="hero-temp" id="heroTemp">—°</div>
+      <div class="hero-cond" id="heroCond">Fetching weather data...</div>
+      <div class="hero-grid">
+        <div class="hero-stat"><div class="hs-label">Feels Like</div><div class="hs-val" id="hFeels">—°C</div></div>
+        <div class="hero-stat"><div class="hs-label">Humidity</div><div class="hs-val" id="hHumid">—%</div></div>
+        <div class="hero-stat"><div class="hs-label">Wind</div><div class="hs-val" id="hWind">— km/h</div></div>
+        <div class="hero-stat"><div class="hs-label">Rainfall</div><div class="hs-val" id="hRain">— mm</div></div>
+      </div>
+    </div>
+    <div class="sec-label">Farm Advisory</div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-h"><span class="card-t">Today's Recommendations</span><span class="tag g">Based on current conditions</span></div>
+      <div class="advisory-grid">
+        <div class="adv ok"><div class="adv-title">Sowing Conditions</div><div class="adv-desc">Good soil temperature and humidity. Suitable for Wheat and Mustard sowing.</div></div>
+        <div class="adv warn"><div class="adv-title">Irrigation</div><div class="adv-desc">Moderate humidity — reduce irrigation by 20% today. Monitor Zone B carefully.</div></div>
+        <div class="adv ok"><div class="adv-title">Spraying</div><div class="adv-desc">Wind speed is low. Safe to spray pesticides and fertilizers in the morning.</div></div>
+        <div class="adv bad"><div class="adv-title">Heat Alert</div><div class="adv-desc">Temperature may exceed 35°C this week. Prepare shade nets for nursery crops.</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<script src="sidebar.js"></script>
+<script>
+document.getElementById('sb').outerHTML=buildSidebar('weather.html');
+
+const conditions={0:'Clear Sky',1:'Mainly Clear',2:'Partly Cloudy',3:'Overcast',45:'Foggy',48:'Icy Fog',51:'Light Drizzle',61:'Light Rain',63:'Moderate Rain',65:'Heavy Rain',71:'Light Snow',80:'Rain Showers',95:'Thunderstorm'};
+const icons={0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',61:'🌧',63:'🌧',65:'🌧',71:'❄️',80:'🌦',95:'⛈'};
+
+async function fetchByCity(){
+  const city=document.getElementById('cityInput').value.trim();
+  if(!city)return;
+  setLoading(true);
+  try{
+    const gd=await(await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`)).json();
+    if(!gd.results?.length){alert('City not found');setLoading(false);return;}
+    const{latitude:lat,longitude:lon,name,admin1,country}=gd.results[0];
+    document.getElementById('heroLoc').textContent=`📍 ${name}, ${admin1||''}, ${country}`;
+    await loadWeather(lat,lon);
+  }catch{showFallback();}
+  setLoading(false);
+}
+
+async function fetchByGPS(){
+  if(!navigator.geolocation){alert('Geolocation not supported');return;}
+  setLoading(true);
+  navigator.geolocation.getCurrentPosition(async p=>{
+    await loadWeather(p.coords.latitude,p.coords.longitude);
+    document.getElementById('heroLoc').textContent=`📍 ${p.coords.latitude.toFixed(2)}°N, ${p.coords.longitude.toFixed(2)}°E`;
+    setLoading(false);
+  },()=>{alert('Location denied');setLoading(false);});
+}
+
+async function loadWeather(lat,lon){
+  try{
+    const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=temperature_2m,precipitation,relativehumidity_2m,windspeed_10m&timezone=auto&forecast_days=1`)).json();
+    const c=d.current_weather,code=c.weathercode;
+    document.getElementById('heroTemp').textContent=Math.round(c.temperature)+'°';
+    document.getElementById('heroCond').textContent=(icons[code]||'')+'  '+(conditions[code]||'Unknown');
+    document.getElementById('hWind').textContent=Math.round(c.windspeed)+' km/h';
+    document.getElementById('hHumid').textContent=d.hourly.relativehumidity_2m[0]+'%';
+    document.getElementById('hRain').textContent=d.hourly.precipitation[0]+' mm';
+    document.getElementById('hFeels').textContent=Math.round(c.temperature-2)+'°C';
+    document.getElementById('sw-t').textContent=Math.round(c.temperature)+'°';
+    document.getElementById('sw-c').textContent=conditions[code]||'';
+    document.getElementById('sw-h').textContent=d.hourly.relativehumidity_2m[0];
+    document.getElementById('sw-w').textContent=Math.round(c.windspeed);
+  }catch{showFallback();}
+}
+
+function setLoading(b){document.getElementById('loadingMsg').style.display=b?'inline':'none';}
+function showFallback(){
+  ['heroTemp:28°','heroCond:☀️  Mainly Clear','hWind:14 km/h','hHumid:62%','hRain:0 mm','hFeels:30°C','sw-t:28°','sw-c:Sunny'].forEach(s=>{
+    const[id,v]=s.split(':');document.getElementById(id).textContent=v;
+  });
+  document.getElementById('sw-h').textContent='62';
+  document.getElementById('sw-w').textContent='14';
+  setLoading(false);
+}
+fetchByCity();
+</script>
+</body>
+</html>

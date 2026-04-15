@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisan AI — Farm Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,500;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.content{padding:0 26px 20px;overflow-y:auto;flex:1}
+.welcome-bar{padding:18px 0 14px;display:flex;justify-content:space-between;align-items:center}
+.wb-greet{font-family:var(--serif);font-size:22px;font-weight:300;color:var(--ink);letter-spacing:-.02em}
+.wb-sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.qa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.qa{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;cursor:pointer;
+  transition:var(--transition);display:block;
+  box-shadow:var(--shadow-sm);
+}
+.qa:hover{border-color:var(--green-light);background:var(--green-faint);transform:translateY(-2px);box-shadow:var(--shadow-hover)}
+.qa-ico{font-size:18px;margin-bottom:6px}
+.qa-name{font-size:12.5px;font-weight:600;margin-bottom:2px;color:var(--ink)}
+.qa-desc{font-size:10.5px;color:var(--muted)}
+.r2{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:10px}
+.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:10px}
+.r4{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
+.chart-h{height:180px}
+.chart-s{height:148px}
+/* Health ring */
+.health-wrap{display:flex;gap:18px;align-items:center}
+.ring-area{position:relative;flex-shrink:0}
+.ring-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.ring-pct{font-family:var(--serif);font-size:20px;font-weight:500;color:var(--green);line-height:1}
+.ring-sub{font-size:9px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.stats{flex:1}
+.hstat{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.hstat-name{width:88px;color:var(--muted);flex-shrink:0;font-size:11px}
+.hbar{flex:1;height:4px;background:#eee;border-radius:3px}
+.hfill{height:100%;border-radius:3px;transition:width .5s ease}
+.hval{width:30px;text-align:right;font-size:10.5px;color:var(--muted);font-family:var(--mono)}
+/* Pie */
+.pie-wrap{display:flex;gap:14px;align-items:center}
+.pie-leg{display:flex;flex-direction:column;gap:6px}
+.pie-row{display:flex;align-items:center;gap:7px;font-size:11.5px}
+.pie-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.pie-pct{color:var(--muted);margin-left:auto;padding-left:10px;font-family:var(--mono);font-size:11px}
+/* Mini stats */
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ms{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;transition:var(--transition)}
+.ms:hover{border-color:#c5d4cc}
+.ms-label{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.ms-val{font-family:var(--serif);font-size:20px;font-weight:300;margin:3px 0;line-height:1.1}
+.ms-val.g{color:var(--green)}
+.ms-val.a{color:var(--amber)}
+.ms-sub{font-size:10px;color:var(--muted);font-family:var(--mono)}
+/* Crop zones */
+.zg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cz{border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px;transition:var(--transition)}
+.cz:hover{border-color:#c5d4cc;background:var(--bg)}
+.czh{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:1px}
+.czc{font-size:10px;color:var(--muted);margin-bottom:7px;font-family:var(--mono);letter-spacing:.02em}
+.czbar{height:4px;background:#eee;border-radius:3px;margin-bottom:5px}
+.czfill{height:100%;border-radius:3px;transition:width .5s ease}
+.czfill.ok{background:linear-gradient(90deg,var(--green),var(--green-light))}
+.czfill.wa{background:linear-gradient(90deg,#d97706,#f59e0b)}
+.czfill.st{background:linear-gradient(90deg,var(--red),#ef4444)}
+.czm{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-family:var(--mono)}
+/* Mandi */
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}
+.mc{border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;transition:var(--transition)}
+.mc:hover{border-color:var(--green-light);background:var(--green-faint)}
+.mc-c{font-size:10.5px;color:var(--muted);margin-bottom:3px;font-weight:500}
+.mc-p{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--ink)}
+.mc-p span{font-size:9px;color:var(--muted);font-weight:400}
+.mc-ch{font-size:10.5px;margin-top:3px;font-family:var(--mono)}
+.mc-ch.up{color:var(--green)}
+.mc-ch.dn{color:var(--red)}
+/* Forecast */
+.fc-lbl2{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-weight:600}
+.fg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.fday{border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 4px;text-align:center;transition:var(--transition)}
+.fday:hover{border-color:#c5d4cc;background:var(--bg)}
+.fday.today{border-color:var(--green);background:var(--green-faint);box-shadow:0 0 0 1px rgba(64,160,112,.2)}
+.fday-l{font-size:9.5px;color:var(--muted);margin-bottom:3px;font-weight:500}
+.fday-i{font-size:16px;line-height:1}
+.fday-h{font-size:10.5px;font-weight:600;margin-top:3px;font-family:var(--mono);color:var(--ink)}
+.fday-lo{font-size:9.5px;color:var(--muted);font-family:var(--mono)}
+/* Tasks */
+.task{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #f0f4f1;cursor:pointer;transition:background .15s}
+.task:last-child{border-bottom:none}
+.task:hover{background:var(--bg);margin:0 -18px;padding:8px 18px;border-radius:var(--radius-sm)}
+.tcb{width:14px;height:14px;border:1.5px solid #ccc;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:8px;transition:var(--transition)}
+.tcb.done{background:var(--green-faint);border-color:var(--green);color:var(--green)}
+.tt{flex:1;font-size:12px}
+.tt.done{text-decoration:line-through;color:var(--muted)}
+.prio{font-size:9.5px;padding:2px 6px;border-radius:4px;font-family:var(--mono);font-weight:500}
+.prio.h{background:var(--red-faint);color:var(--red)}
+.prio.m{background:var(--amber-faint);color:var(--amber)}
+.prio.l{background:#f5f5f5;color:var(--muted)}
+/* Alerts */
+.alert{display:flex;align-items:flex-start;gap:9px;padding:9px 0 9px 10px;border-bottom:1px solid #f0f4f1;border-left:3px solid transparent;transition:var(--transition)}
+.alert:last-child{border-bottom:none}
+.alert.crit{border-left-color:var(--red)}
+.alert.warn{border-left-color:var(--amber)}
+.alert.info{border-left-color:#3b82f6}
+.a-ico{font-size:14px;flex-shrink:0;margin-top:1px}
+.a-msg{font-size:12px;font-weight:500}
+.a-time{font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.btn-add{background:var(--green);color:#fff;font-size:11.5px;padding:7px 16px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-weight:500;transition:var(--transition);letter-spacing:.02em}
+.btn-add:hover{background:var(--green-light);transform:translateY(-1px);box-shadow:0 4px 12px rgba(30,107,70,.25)}
+</style>
+</head>
+<body>
+<div class="layout">
+<div id="sb"></div>
+<main class="main">
+  <div class="content">
+    <div class="welcome-bar">
+      <div><div class="wb-greet">Farm Overview </div></div>
+      <button class="btn-add">+ Add Task</button>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><div class="stat-label">Farm Health</div><div class="stat-val g">85%</div><div class="stat-sub">Excellent condition</div></div>
+      <div class="stat"><div class="stat-label">Active Alerts</div><div class="stat-val r">2 Critical</div><div class="stat-sub">Zone B, Zone D</div></div>
+      <div class="stat"><div class="stat-label">Est. Total Yield</div><div class="stat-val g">22.4 T</div><div class="stat-sub">+12% vs last season</div></div>
+      <div class="stat"><div class="stat-label">Water Used Today</div><div class="stat-val a">560 L</div><div class="stat-sub">of 800 L planned</div></div>
+    </div>
+
+    <!-- Row 1 -->
+    <div class="r2">
+      <div class="card">
+        <div class="card-h"><span class="card-t">Overall Plant Health</span><span class="tag g">Excellent</span></div>
+        <div class="health-wrap">
+          <div class="ring-area">
+            <svg width="96" height="96" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#eef4f1" stroke-width="8"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="url(#ringGrad)" stroke-width="8" stroke-dasharray="251" stroke-dashoffset="38" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+              <defs><linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#1e6b46"/><stop offset="100%" stop-color="#40a070"/></linearGradient></defs>
+            </svg>
+            <div class="ring-label"><div class="ring-pct">85%</div><div class="ring-sub">health</div></div>
+          </div>
+          <div class="stats">
+            <div class="hstat"><span class="hstat-name">Soil Moisture</span><div class="hbar"><div class="hfill" style="width:72%;background:#60a5fa"></div></div><span class="hval">72%</span></div>
+            <div class="hstat"><span class="hstat-name">Nitrogen</span><div class="hbar"><div class="hfill" style="width:65%;background:#40a070"></div></div><span class="hval">65%</span></div>
+            <div class="hstat"><span class="hstat-name">Phosphorus</span><div class="hbar"><div class="hfill" style="width:88%;background:#a78bfa"></div></div><span class="hval">88%</span></div>
+            <div class="hstat"><span class="hstat-name">Potassium</span><div class="hbar"><div class="hfill" style="width:54%;background:#f59e0b"></div></div><span class="hval">54%</span></div>
+            <div class="hstat"><span class="hstat-name">Soil pH</span><div class="hbar"><div class="hfill" style="width:78%;background:#f87171"></div></div><span class="hval">6.8</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="card-t">Crop Overview</span><button class="clink">Details →</button></div>
+        <div class="pie-wrap">
+          <canvas id="pieChart" width="110" height="110"></canvas>
+          <div class="pie-leg">
+            <div class="pie-row"><div class="pie-dot" style="background:#40a070"></div>Wheat<span class="pie-pct">35%</span></div>
+            <div class="pie-row"><div class="pie-dot" style="background:#60a5fa"></div>Rice<span class="pie-pct">25%</span></div>
+            <div class="pie-row"><div class="pie-dot" style="background:#f59e0b"></div>Sugarcane<span class="pie-pct">20%</span></div>
+            <div class="pie-row"><div class="pie-dot" style="background:#a78bfa"></div>Cotton<span class="pie-pct">12%</span></div>
+            <div class="pie-row"><div class="pie-dot" style="background:#f87171"></div>Mustard<span class="pie-pct">8%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Row 4 -->
+    <div class="r4">
+      <div class="card">
+        <div class="card-h"><span class="card-t">Active Crop Zones</span><span class="tag g">6 Zones</span></div>
+        <div class="zg">
+          <div class="cz"><div class="czh"><span>Zone A</span></div><div class="czc">WHEAT · 8.2 Acres</div><div class="czbar"><div class="czfill ok" style="width:78%"></div></div><div class="czm"><span>78%</span><span>Healthy</span></div></div>
+          <div class="cz"><div class="czh"><span>Zone B</span></div><div class="czc">SUGARCANE · 5.5 Acres</div><div class="czbar"><div class="czfill wa" style="width:55%"></div></div><div class="czm"><span>55%</span><span>Pest</span></div></div>
+          <div class="cz"><div class="czh"><span>Zone C</span></div><div class="czc">RICE · 2.0 Acres</div><div class="czbar"><div class="czfill ok" style="width:30%"></div></div><div class="czm"><span>30%</span><span>Healthy</span></div></div>
+          <div class="cz"><div class="czh"><span>Zone D</span></div><div class="czc">COTTON · 4.1 Acres</div><div class="czbar"><div class="czfill st" style="width:42%"></div></div><div class="czm"><span>42%</span><span>Stressed</span></div></div>
+          <div class="cz"><div class="czh"><span>Zone E</span></div><div class="czc">MUSTARD · 3.3 Acres</div><div class="czbar"><div class="czfill ok" style="width:91%"></div></div><div class="czm"><span>91%</span><span>Ready</span></div></div>
+          <div class="cz"><div class="czh"><span>Zone F</span></div><div class="czc">PULSES · 1.8 Acres</div><div class="czbar"><div class="czfill wa" style="width:63%"></div></div><div class="czm"><span>63%</span><span>Low N</span></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="card-t">Mandi Prices</span><div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--green);font-family:var(--mono);font-weight:600"><div class="dot"></div>LIVE</div></div>
+        <div class="mg">
+          <div class="mc"><div class="mc-c">Wheat</div><div class="mc-p">₹2,275<span>/qtl</span></div><div class="mc-ch up">▲ +₹35 (1.56%)</div></div>
+          <div class="mc"><div class="mc-c">Sugarcane</div><div class="mc-p">₹315<span>/qtl</span></div><div class="mc-ch dn">▼ −₹5 (1.56%)</div></div>
+          <div class="mc"><div class="mc-c">Paddy</div><div class="mc-p">₹2,183<span>/qtl</span></div><div class="mc-ch up">▲ +₹22 (1.02%)</div></div>
+          <div class="mc"><div class="mc-c">Maize</div><div class="mc-p">₹1,942<span>/qtl</span></div><div class="mc-ch up">▲ +₹18 (0.93%)</div></div>
+          <div class="mc"><div class="mc-c">Cotton</div><div class="mc-p">₹6,500<span>/qtl</span></div><div class="mc-ch dn">▼ −₹150 (2.26%)</div></div>
+          <div class="mc"><div class="mc-c">Mustard</div><div class="mc-p">₹5,450<span>/qtl</span></div><div class="mc-ch up">▲ +₹80 (1.49%)</div></div>
+        </div>
+        <div class="fc-lbl2">7-Day Forecast</div>
+        <div class="fg">
+          <div class="fday"><div class="fday-l">MON</div><div class="fday-i"></div><div class="fday-h">32°</div><div class="fday-lo">22°</div></div>
+          <div class="fday today"><div class="fday-l">TUE</div><div class="fday-i"></div><div class="fday-h">28°</div><div class="fday-lo">19°</div></div>
+          <div class="fday"><div class="fday-l">WED</div><div class="fday-i"></div><div class="fday-h">24°</div><div class="fday-lo">18°</div></div>
+          <div class="fday"><div class="fday-l">THU</div><div class="fday-i"></div><div class="fday-h">26°</div><div class="fday-lo">17°</div></div>
+          <div class="fday"><div class="fday-l">FRI</div><div class="fday-i"></div><div class="fday-h">30°</div><div class="fday-lo">20°</div></div>
+          <div class="fday"><div class="fday-l">SAT</div><div class="fday-i"></div><div class="fday-h">27°</div><div class="fday-lo">18°</div></div>
+          <div class="fday"><div class="fday-l">SUN</div><div class="fday-i"></div><div class="fday-h">31°</div><div class="fday-lo">21°</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+<script src="sidebar.js"></script>
+<script>
+document.getElementById('sb').outerHTML=buildSidebar('dashboard.html');
+function toggleTask(el){const cb=el.querySelector('.tcb'),tt=el.querySelector('.tt');cb.classList.toggle('done');tt.classList.toggle('done');cb.textContent=cb.classList.contains('done')?'✓':'';}
+new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels:['Wheat','Rice','Sugarcane','Cotton','Mustard'],datasets:[{data:[35,25,20,12,8],backgroundColor:['#40a070','#60a5fa','#f59e0b','#a78bfa','#f87171'],borderWidth:0,hoverOffset:4}]},options:{responsive:false,cutout:'70%',plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('cropMonitor'),{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Soil Moisture',data:[65,68,62,70,72,69,72],borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,.06)',fill:true,tension:.4,borderWidth:2,pointRadius:3,pointHoverRadius:5},{label:'Chlorophyll',data:[80,82,79,85,83,86,85],borderColor:'#40a070',backgroundColor:'rgba(64,160,112,.06)',fill:true,tension:.4,borderWidth:2,pointRadius:3,pointHoverRadius:5},{label:'Temperature',data:[30,32,28,35,33,31,32],borderColor:'#f59e0b',fill:false,tension:.4,borderWidth:2,borderDash:[4,3],pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top',labels:{usePointStyle:true,pointStyle:'circle',padding:12}}},scales:{x:{grid:{color:'rgba(0,0,0,.04)'}},y:{grid:{color:'rgba(0,0,0,.04)'}}}}});
+new Chart(document.getElementById('growthChart'),{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[{label:'Yield (T)',data:[2.1,2.8,3.2,4.2,3.9,4.5],backgroundColor:'rgba(64,160,112,.75)',borderRadius:5,barThickness:11},{label:'Target',data:[3,3,3.5,4,4,4.5],backgroundColor:'rgba(64,160,112,.15)',borderRadius:5,barThickness:11}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{usePointStyle:true,pointStyle:'circle',padding:12}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,.04)'}}}}});
+</script>
+</body>
+</html>
